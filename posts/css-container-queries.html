@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>容器查询：让组件真正拥有自己的响应式 — NULLBYTE</title>
+  <meta name="description" content="媒体查询关心视口，容器查询关心「我有多宽」。用一个卡片组件的重构，说明它如何让设计系统少一半断点。">
+  <meta name="author" content="Chengxing">
+  <meta name="theme-color" content="#04060c">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('nb-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="bg" aria-hidden="true">
+    <div class="bg__grid"></div>
+    <div class="bg__glow bg__glow--a"></div>
+    <div class="bg__glow bg__glow--b"></div>
+    <div class="bg__noise"></div>
+  </div>
+
+  <div class="progress" data-progress aria-hidden="true"></div>
+
+  <header class="nav" data-nav>
+    <div class="wrap nav__inner">
+      <a class="brand" href="../index.html" aria-label="NULLBYTE 首页">
+        <span class="brand__mark" aria-hidden="true">N</span>
+        <span class="brand__text">
+          <span class="brand__name">NULLBYTE</span>
+          <span class="brand__sub">// BUILD · WRITE · SHIP</span>
+        </span>
+      </a>
+
+      <nav aria-label="主导航">
+        <ul class="nav__links" id="nav-links" data-nav-links>
+          <li><a class="nav__link" href="../index.html">首页</a></li>
+          <li><a class="nav__link" href="../index.html#about">关于</a></li>
+          <li><a class="nav__link is-active" href="../blog.html">文章</a></li>
+          <li><a class="nav__link" href="../index.html#projects">项目</a></li>
+          <li><a class="nav__link" href="../index.html#contact">联系</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav__actions">
+        <a class="icon-btn" href="https://github.com/Chengxing0833" target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-1.04-.01-1.89-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.4 9.4 0 0 1 2.5-.34c.85 0 1.71.12 2.5.34 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.6.69.49A10.02 10.02 0 0 0 22 12.25C22 6.58 17.52 2 12 2Z"/></svg>
+        </a>
+        <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="切换到浅色主题">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+        <button class="icon-btn nav__burger" type="button" data-burger aria-expanded="false" aria-controls="nav-links" aria-label="打开菜单">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <article>
+      <header class="page-head">
+        <div class="wrap">
+          <span class="kicker">// 工程 · 7 MIN READ</span>
+          <h1 class="page-head__title">容器查询：让组件真正拥有自己的响应式</h1>
+          <p class="page-head__desc">
+            媒体查询回答「视口有多宽」，容器查询回答「我这个组件有多宽」。
+            后者才是组件化的真正前提——尤其是在你把同一张卡片放进侧边栏、主区域和弹窗的时候。
+          </p>
+          <div class="post-head__meta">
+            <span>2026.10.08</span>
+            <span class="dot" aria-hidden="true"></span>
+            <span>Chengxing</span>
+            <span class="dot" aria-hidden="true"></span>
+            <span>CSS · Responsive</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="wrap">
+        <div class="post-layout">
+          <div class="prose">
+            <p>
+              我们后台有一张「项目卡片」：封面、标题、两行描述、底部标签。
+              主区域一行三张，右侧侧边栏一行一张，弹窗里又要变回横向布局。
+              用媒体查询做，需要为每个容器写一套覆盖规则，断点越加越多，最后没人敢动。
+            </p>
+
+            <h2 id="mismatch">错位：组件不知道自己在哪</h2>
+            <p>
+              媒体查询是<strong>全局的</strong>：它只关心视口宽度，不关心组件被放在了哪里。
+              同一个 900px 视口，卡片在主区域宽 360px，在侧边栏可能只有 240px。
+              可媒体查询会给它们同样的样式，然后你只能靠覆盖去修补。
+            </p>
+
+            <div class="code-block">
+              <div class="code-block__head">
+                <span>css · 旧写法</span>
+                <button class="code-block__copy" type="button" data-copy="复制">复制</button>
+              </div>
+<pre><code>/* 卡片默认纵向 */
+.card { display: flex; flex-direction: column; }
+
+/* 视口够宽时横向 —— 但侧边栏里的卡片也被改了 */
+@media (min-width: 768px) {
+  .card { flex-direction: row; }
+}
+
+/* 只好再补一条：侧边栏里的卡片改回来 */
+.sidebar .card { flex-direction: column; }</code></pre>
+            </div>
+
+            <p>
+              这就是典型的「样式泄漏」。组件无法自治，每放一个新位置就要补一条覆盖规则。
+              随着页面增多，这套补丁会变成一团没人理解的选择器汤。
+            </p>
+
+            <h2 id="syntax">容器查询的写法</h2>
+            <p>
+              两步：给父元素声明 <code>container-type</code>，然后在子组件里用 <code>@container</code> 查询。
+              单位也换成了 <code>cqw</code>（容器宽度的 1%）。
+            </p>
+
+            <div class="code-block">
+              <div class="code-block__head">
+                <span>css · 新写法</span>
+                <button class="code-block__copy" type="button" data-copy="复制">复制</button>
+              </div>
+<pre><code>.card-slot {
+  container-type: inline-size;
+  container-name: card;
+}
+
+.card { display: flex; flex-direction: column; }
+
+/* 只有当「我所在的容器」足够宽时才横向 */
+@container card (min-width: 420px) {
+  .card {
+    flex-direction: row;
+    align-items: center;
+  }
+  .card__cover { width: 40%; }
+}</code></pre>
+            </div>
+
+            <p>
+              这段代码放在任何位置都成立：侧边栏窄，卡片自动纵向；主区域宽，自动横向。
+              <strong>组件终于能自己决定形态</strong>，不需要知道页面结构。
+            </p>
+
+            <h2 id="pitfalls">几个真实的坑</h2>
+            <ul>
+              <li>
+                <strong>容器不能查询自己。</strong> <code>@container</code> 作用于后代元素，
+                给卡片本身加 <code>container-type</code> 再查询自己的宽度是无效的。
+              </li>
+              <li>
+                <strong><code>container-type: inline-size</code> 会创建包含块。</strong>
+                绝对定位元素、<code>position: fixed</code> 的行为可能和你预期不同，迁移时要逐个检查。
+              </li>
+              <li>
+                <strong>嵌套容器就近生效。</strong> 最内层有名字的容器优先。
+                给容器起名字（<code>container-name</code>）能避免「到底在查谁」的困惑。
+              </li>
+              <li>
+                <strong>尺寸动画仍然受限。</strong> 容器查询本身只改样式，不解决布局动画的性能问题。
+              </li>
+            </ul>
+
+            <h2 id="when">什么时候还该用媒体查询</h2>
+            <p>
+              容器查询不是替代品。这些场景依然属于媒体查询：
+            </p>
+            <ol>
+              <li>页面级布局：导航折叠、栅格列数、侧边栏显隐。</li>
+              <li>依赖输入方式的适配：<code>hover: hover</code>、<code>prefers-reduced-motion</code>。</li>
+              <li>深色模式：<code>prefers-color-scheme</code>。</li>
+            </ol>
+            <p>
+              一句话：<strong>关心「页面在什么设备上」用媒体查询，关心「组件有多大」用容器查询。</strong>
+            </p>
+
+            <h2 id="migration">迁移策略</h2>
+            <p>
+              我们花了两个迭代，没有一次性重写。步骤很土但有效：
+            </p>
+            <ol>
+              <li>先给所有卡片父容器加 <code>container-type: inline-size</code>，不改样式，观察有没有布局回归。</li>
+              <li>挑一个最常被复用的组件，把它的媒体查询改写成容器查询，截图对比。</li>
+              <li>删掉为位置服务的覆盖规则，这一步才真正减少 CSS 体积。</li>
+              <li>在设计系统文档里加一条：「组件内部禁止使用视口断点」。</li>
+            </ol>
+            <p>
+              迁移后，卡片相关的覆盖规则从 46 条降到 11 条。更重要的收获是心智负担：
+              写新页面时，不需要再考虑「这个卡片会不会太挤」。
+            </p>
+
+            <blockquote>
+              <p>响应式的终点不是「适配所有屏幕」，而是「组件在任何容器里都体面」。</p>
+            </blockquote>
+
+            <div class="post-foot">
+              <div class="post-foot__tags">
+                <span class="tag">CSS</span>
+                <span class="tag">Responsive</span>
+                <span class="tag">组件化</span>
+              </div>
+              <a class="btn btn--ghost btn--sm" href="../blog.html">返回文章列表</a>
+            </div>
+
+            <nav class="post-nav" aria-label="文章导航">
+              <a class="post-nav__item" href="design-system.html">
+                <span class="post-nav__label">← 上一篇</span>
+                <span class="post-nav__title">从 0 到 1 设计一套可维护的组件系统</span>
+              </a>
+              <a class="post-nav__item post-nav__item--next" href="ai-agents.html">
+                <span class="post-nav__label">下一篇 →</span>
+                <span class="post-nav__title">让 AI Agent 真正落地的工程细节</span>
+              </a>
+            </nav>
+          </div>
+
+          <aside class="toc" aria-label="本页目录">
+            <p class="toc__title">// 目录</p>
+            <ul class="toc__list">
+              <li><a class="toc__link" href="#mismatch" data-toc-link>错位：组件不知道自己在哪</a></li>
+              <li><a class="toc__link" href="#syntax" data-toc-link>容器查询的写法</a></li>
+              <li><a class="toc__link" href="#pitfalls" data-toc-link>几个真实的坑</a></li>
+              <li><a class="toc__link" href="#when" data-toc-link>何时还用媒体查询</a></li>
+              <li><a class="toc__link" href="#migration" data-toc-link>迁移策略</a></li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer__grid">
+        <div>
+          <a class="brand" href="../index.html" aria-label="NULLBYTE 首页">
+            <span class="brand__mark" aria-hidden="true">N</span>
+            <span class="brand__text">
+              <span class="brand__name">NULLBYTE</span>
+              <span class="brand__sub">// BUILD · WRITE · SHIP</span>
+            </span>
+          </a>
+          <p class="footer__desc">一个关于代码、性能与产品的个人空间。保持好奇，持续交付。</p>
+        </div>
+        <div>
+          <h3 class="footer__title">导航</h3>
+          <ul class="footer__list">
+            <li><a href="../index.html#about">关于我</a></li>
+            <li><a href="../blog.html">全部文章</a></li>
+            <li><a href="../index.html#projects">项目</a></li>
+            <li><a href="../index.html#contact">联系</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="footer__title">社交</h3>
+          <ul class="footer__list">
+            <li><a href="https://github.com/Chengxing0833" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+            <li><a href="mailto:362877493+Chengxing0833@users.noreply.github.com">Email</a></li>
+            <li><a href="../blog.html">RSS（即将上线）</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <span>© <span data-year>2026</span> NULLBYTE · 用代码构建所见</span>
+        <span class="footer__status">SYSTEM ONLINE · GitHub Pages</span>
+      </div>
+    </div>
+  </footer>
+
+  <button class="to-top" type="button" data-to-top aria-label="回到顶部">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+  </button>
+
+  <script src="../assets/js/main.js" defer></script>
+</body>
+</html>
