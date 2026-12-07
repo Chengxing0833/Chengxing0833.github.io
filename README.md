@@ -2,7 +2,7 @@
 
 一个纯静态、零依赖的个人技术博客主题，深色科技风为主、支持浅色模式，可直接部署到 GitHub Pages。
 
-> 在线地址：**https://chengxing0833.github.io/**（部署完成后替换为你的真实地址）
+> 在线地址：**https://chengxing0833.github.io/**
 
 ---
 
@@ -83,18 +83,23 @@ npx serve .
 >       Set-Content $_ -Encoding UTF8 })
 > ```
 
-## ☁️ 部署到 GitHub Pages
+## ☁️ 部署状态
 
-仓库推送到 GitHub 后，在 **Settings → Pages** 中选择：
+站点已通过 GitHub Pages 上线：**https://chengxing0833.github.io/**
 
-- **Source**：`Deploy from a branch`
-- **Branch**：`main` / `(root)`
+- 仓库：`Chengxing0833/Chengxing0833.github.io`（public）
+- Pages 来源：`main` 分支根目录，`.nojekyll` 已就位
+- 推送后自动重新构建，通常 1 分钟内生效
 
-保存后约 1 分钟即可通过 `https://<用户名>.github.io/<仓库名>/` 访问。
+日常更新只需：
 
-推荐把仓库命名为 **`<用户名>.github.io`**，这样地址就是简洁的 `https://<用户名>.github.io/`。
+```bash
+git add -A
+git commit -m "post: 新文章"
+git push
+```
 
-本项目已包含 `.nojekyll`，无需额外配置。
+如需换自定义域名：在仓库 **Settings → Pages → Custom domain** 中填写，并在 DNS 里加一条 CNAME 记录。
 
 ## 📄 说明
 
